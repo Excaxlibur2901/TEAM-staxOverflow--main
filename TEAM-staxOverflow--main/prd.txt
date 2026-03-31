@@ -1,0 +1,1448 @@
+🏥 Multi-Hospital OPD Queue System
+Product Requirements Document (PRD)
+
+Version: 1.0
+
+Last Updated: 31 March 2026
+
+Author: Hackex
+
+Status: Draft
+
+📌 Document Purpose
+This PRD outlines the requirements, scope, and design for the Multi-Hospital OPD Queue System, a web-based platform designed to manage patient queues across multiple hospitals. The system will enable:
+
+Real-time token issuance and queue management
+Multi-hospital patient referral
+Priority-based patient assignment
+Analytics and reporting
+Mobile accessibility (PWA)
+Multilingual support (Hindi/English)
+SMS notifications
+AI-powered wait time prediction
+
+🎯 Project Overview
+Problem Statement
+Hospitals in India face significant challenges in managing outpatient department (OPD) queues:
+
+Long Wait Times: Patients often wait 2-4 hours, leading to dissatisfaction and overcrowding.
+Lack of Transparency: Patients have no visibility into wait times or queue status.
+No Cross-Hospital Coordination: If one hospital is overloaded, patients have no way to be referred to another nearby hospital.
+Manual Processes: Token issuance and queue management are often paper-based or rely on outdated systems.
+Language Barriers: Rural patients may not understand instructions or forms in English.
+Solution
+A real-time, digital queue management system that:
+
+Automates token issuance and queue updates
+Enables multi-hospital patient referral (if a hospital is overloaded, patients are automatically referred to the nearest available hospital)
+Prioritizes emergency/high-priority patients
+Provides analytics for hospital administrators
+Supports Hindi and English for broader accessibility
+Works as a Progressive Web App (PWA) for mobile accessibility
+Sends SMS notifications for referrals and waitlist updates
+Uses AI to predict wait times based on historical data
+Target Users
+
+
+  
+    
+      User Type
+      Role
+      Access Level
+    
+  
+  
+    
+      Receptionist
+      Issues tokens, marks patient status
+      Full (Reception Panel)
+    
+    
+      Doctors
+      Calls next patient, updates consultation status
+      Full (Doctor Panel)
+    
+    
+      Patients
+      View wait time, receive referrals
+      Limited (Patient Display)
+    
+    
+      Hospital Admin
+      View analytics, manage schedules
+      Full (Analytics Dashboard)
+    
+  
+
+
+
+🌟 Key Features
+Core Features
+
+
+  
+    
+      Feature
+      Description
+      Priority
+      Technical Approach
+    
+  
+  
+    
+      Token Issuance
+      Receptionists issue digital tokens with patient details and hospital selection
+      🔥 High
+      FastAPI endpoint + HTMX form
+    
+    
+      Queue Management
+      Real-time display of patient queue with status (arrived, called, consulted)
+      🔥 High
+      SSE for live updates
+    
+    
+      Multi-Hospital Referral
+      Patients are automatically referred to the nearest hospital with an available doctor
+      🔥 High
+      Geospatial logic (latitude/longitude) + SQLAlchemy
+    
+    
+      Priority Queue
+      Emergency/high-priority patients are prioritized in the queue
+      🔥 High
+      Priority field in Token model
+    
+    
+      Wait Time Estimation
+      Dynamic wait time calculation based on queue length and historical data
+      🔥 High
+      Weighted average + real-time updates
+    
+    
+      Doctor Scheduling
+      Admins can schedule doctors for specific shifts
+      🔥 Medium
+      Doctor model with start/end times
+    
+    
+      Analytics Dashboard
+      Real-time stats (tokens issued, avg wait time, doctor utilization)
+      🔥 Medium
+      Chart.js + FastAPI endpoints
+    
+    
+      Multilingual Support
+      UI and content in Hindi and English
+      🔥 Medium
+      Google Translate API + language toggle
+    
+    
+      Mobile PWA
+      Installable app for offline access
+      🔥 Medium
+      Service Worker + manifest.json
+    
+    
+      SMS Notifications
+      Notify patients of referrals/waitlist updates
+      🔥 Medium
+      Twilio API
+    
+    
+      QR Code Receipts
+      Patients can scan a QR code to show at the pharmacy
+      🔥 Low
+      QRCode library + FastAPI endpoint
+    
+    
+      AI Wait Time Prediction
+      Machine learning model to predict wait times
+      🔥 Low
+      Scikit-Learn + FastAPI
+    
+    
+      Dark Mode
+      Toggle between light and dark UI
+      🔥 Low
+      CSS variables + localStorage
+    
+  
+
+
+
+User Stories
+
+
+  
+    
+      User Story
+      As a
+      I want to
+      So that
+    
+  
+  
+    
+      US-01
+      Receptionist
+      Issue a digital token with patient name and hospital
+      Patients can be added to the queue efficiently
+    
+    
+      US-02
+      Receptionist
+      View all active tokens and their status
+      I can monitor the queue in real time
+    
+    
+      US-03
+      Doctor
+      Call the next patient in the queue
+      I can consult patients in order
+    
+    
+      US-04
+      Doctor
+      View the current queue and wait time
+      I can plan my consultation schedule
+    
+    
+      US-05
+      Patient
+      See the current token and estimated wait time
+      I know how long I’ll have to wait
+    
+    
+      US-06
+      Patient
+      Receive an SMS if referred to another hospital
+      I know where to go next
+    
+    
+      US-07
+      Hospital Admin
+      View analytics (tokens issued, avg wait time, doctor utilization)
+      I can optimize hospital operations
+    
+    
+      US-08
+      Hospital Admin
+      Schedule doctors for specific shifts
+      I can ensure coverage during peak hours
+    
+    
+      US-09
+      Multilingual User
+      Switch between Hindi and English
+      I can understand the UI and instructions
+    
+    
+      US-10
+      Mobile User
+      Install the app on my phone
+      I can access the system offline
+    
+  
+
+
+
+🏗️ Technical Architecture
+High-Level Architecture Diagram
+text
+Copy
+
+┌───────────────────────────────────────────────────────┐
+│                   Client (Browser)                    │
+│  ┌─────────────┐    ┌─────────────┐    ┌───────────┐  │
+│  │ Reception   │    │   Doctor    │    │  Patient  │  │
+│  │    Panel    │    │    Panel    │    │ Display   │  │
+│  └─────────────┘    └─────────────┘    └───────────┘  │
+└───────────────────────────────────────────────────────┘
+                     ▲
+                     │ HTTPS
+                     ▼
+┌───────────────────────────────────────────────────────┐
+│                   FastAPI Backend                    │
+│  ┌─────────────┐    ┌─────────────┐    ┌───────────┐  │
+│  │ Token       │    │   Doctor    │    │ Hospital  │  │
+│  │ Management  │    │ Management  │    │ Referral  │  │
+│  └─────────────┘    └─────────────┘    └───────────┘  │
+└───────────────────────────────────────────────────────┘
+                     ▲
+                     │
+┌───────────────────────────────────────────────────────┐
+│                   SQLite Database                    │
+│  ┌─────────────┐    ┌─────────────┐    ┌───────────┐  │
+│  │   Tokens    │    │   Doctors   │    │ Hospitals │  │
+│  └─────────────┘    └─────────────┘    └───────────┘  │
+└───────────────────────────────────────────────────────┘
+                     ▲
+                     │
+┌───────────────────────────────────────────────────────┐
+│                   External Services                   │
+│  ┌─────────────┐    ┌─────────────┐    ┌───────────┐  │
+│  │   Twilio    │    │ Google      │    │ Scikit-   │  │
+│  │  (SMS)      │    │ Translate   │    │ Learn     │  │
+│  └─────────────┘    └─────────────┘    └───────────┘  │
+└───────────────────────────────────────────────────────┘
+
+
+
+
+Technology Stack
+
+
+  
+    
+      Layer
+      Technology
+      Purpose
+      Justification
+    
+  
+  
+    
+      Frontend
+      HTMX + Tailwind CSS
+      Minimal JavaScript, responsive UI
+      Lightweight, easy to learn, works with any backend
+    
+    
+      Backend
+      FastAPI + Uvicorn
+      Async API server
+      Production-ready, automatic OpenAPI docs, async support
+    
+    
+      Database
+      SQLite
+      Zero-config, local storage
+      Simple, no setup required, sufficient for hackathon
+    
+    
+      Real-Time
+      Server-Sent Events (SSE)
+      Push updates to frontend
+      Simpler than WebSockets, works with any browser
+    
+    
+      Auth
+      None (session-based)
+      No user accounts needed
+      Simplifies development for hackathon scope
+    
+    
+      Deployment
+      Render/Railway
+      Free tier, one-click deploy
+      Easy to set up, no server management
+    
+    
+      External APIs
+      Twilio (SMS), Google Translate, Scikit-Learn (ML)
+      Notifications, multilingual, AI
+      Adds real-world integration without complex setup
+    
+  
+
+
+
+📊 Data Model
+Entity-Relationship Diagram (ERD)
+text
+Copy
+
+Hospital
+├── id (PK)
+├── name
+├── address
+├── city
+├── latitude
+└── longitude
+
+Doctor
+├── id (PK)
+├── name
+├── hospital_id (FK → Hospital.id)
+└── status (available, consulting)
+
+Token
+├── id (PK)
+├── patient_name
+├── hospital_id (FK → Hospital.id)
+├── timestamp
+├── status (arrived, called, consulted, referred, waitlisted)
+├── doctor_id (FK → Doctor.id, nullable)
+├── priority (0=normal, 1=high, 2=emergency)
+├── referred_to (nullable, FK → Hospital.id)
+└── phone_number (nullable)
+└── latitude (nullable)
+└── longitude (nullable)
+
+Analytics
+├── id (PK)
+├── timestamp
+├── tokens_issued
+└── avg_wait_time
+
+
+
+
+Database Schema (SQLite)
+sql
+Copy
+
+CREATE TABLE hospitals (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    address TEXT,
+    city TEXT,
+    latitude REAL,
+    longitude REAL
+);
+
+CREATE TABLE doctors (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    hospital_id INTEGER NOT NULL,
+    status TEXT DEFAULT 'available',
+    FOREIGN KEY (hospital_id) REFERENCES hospitals(id)
+);
+
+CREATE TABLE tokens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    patient_name TEXT NOT NULL,
+    hospital_id INTEGER NOT NULL,
+    timestamp DATETIME NOT NULL,
+    status TEXT DEFAULT 'arrived',
+    doctor_id INTEGER,
+    priority INTEGER DEFAULT 0,
+    referred_to INTEGER,
+    phone_number TEXT,
+    latitude REAL,
+    longitude REAL,
+    FOREIGN KEY (hospital_id) REFERENCES hospitals(id),
+    FOREIGN KEY (doctor_id) REFERENCES doctors(id),
+    FOREIGN KEY (referred_to) REFERENCES hospitals(id)
+);
+
+CREATE TABLE analytics (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    timestamp DATETIME NOT NULL,
+    tokens_issued INTEGER DEFAULT 0,
+    avg_wait_time REAL
+);
+
+
+
+
+🔌 API Endpoints
+FastAPI Endpoints
+
+
+  
+    
+      Endpoint
+      Method
+      Description
+      Request Body
+      Response
+    
+  
+  
+    
+      /
+      GET
+      Reception panel (HTML)
+      None
+      HTML
+    
+    
+      /doctor/{doctor_id}
+      GET
+      Doctor panel (HTML)
+      None
+      HTML
+    
+    
+      /display
+      GET
+      Patient display (HTML)
+      None
+      HTML
+    
+    
+      /tokens/
+      GET
+      List all tokens
+      None
+      JSON (list of tokens)
+    
+    
+      /tokens/
+      POST
+      Issue a new token
+      {patient_name, hospital_id, phone_number}
+      JSON (created token)
+    
+    
+      /tokens/{token_id}/assign
+      POST
+      Assign patient to hospital (with referral logic)
+      {hospital_id}
+      JSON (assignment result)
+    
+    
+      /doctors/{doctor_id}/call_next
+      POST
+      Call next patient
+      None
+      JSON (called patient)
+    
+    
+      /hospitals
+      GET
+      List all hospitals
+      None
+      JSON (list of hospitals)
+    
+    
+      /wait_time
+      GET
+      Get current wait time
+      None
+      JSON {wait_time: float}
+    
+    
+      /stream
+      GET
+      SSE stream for real-time updates
+      None
+      Event stream (JSON)
+    
+    
+      /analytics
+      GET
+      Get analytics dashboard data
+      None
+      JSON (stats)
+    
+  
+
+
+
+🎨 UI/UX Requirements
+User Interface Requirements
+
+
+  
+    
+      Panel
+      Layout
+      Key Components
+      Design Notes
+    
+  
+  
+    
+      Reception
+      Single-column form + token list
+      - Patient name input
+
+
+- Hospital dropdown
+
+
+- Issue token button
+
+
+- Token list (real-time updates)
+      Use HTMX for form submission and token list refresh
+    
+    
+      Doctor
+      Two-column layout
+      - Call next patient button
+
+
+- Queue table (current + waiting patients)
+
+
+- Doctor name header
+      Queue table should show patient name, token ID, priority, and status
+    
+    
+      Patient Display
+      Full-screen, high-contrast
+      - Current token ID
+
+
+- Patient name
+
+
+- Estimated wait time
+
+
+- Hospital name
+      Use large fonts, auto-refresh every 10 seconds
+    
+    
+      Analytics
+      Grid layout
+      - Cards for tokens issued, avg wait time, doctors available
+
+
+- Line chart for wait time trends
+      Use Chart.js for visualizations
+    
+    
+      Multi-Lingual Toggle
+      Top-right corner
+      - Hindi/English buttons
+
+
+- Language preference stored in localStorage
+      Use Google Translate API for content
+    
+  
+
+
+
+Accessibility Requirements
+
+
+  
+    
+      Requirement
+      Implementation
+    
+  
+  
+    
+      Screen Reader Support
+      Use ARIA labels and semantic HTML
+    
+    
+      Keyboard Navigation
+      Ensure all buttons and inputs are keyboard-accessible
+    
+    
+      High Contrast Mode
+      Add a dark mode toggle
+    
+    
+      Responsive Design
+      Use Tailwind CSS for mobile-first design
+    
+    
+      Language Support
+      Provide Hindi translations for all UI elements
+    
+  
+
+
+
+Real-Time Updates
+
+Mechanism: Server-Sent Events (SSE)
+Refresh Rate: Every 2 seconds
+Data Payload:
+json
+Copy
+
+{
+  "tokens": [
+    {
+      "id": 1,
+      "patient_name": "Amit Sharma",
+      "status": "called",
+      "priority": 0,
+      "referred_to": null,
+      "hospital_id": 1,
+      "hospital_name": "AIIMS Delhi"
+    }
+  ],
+  "hospitals": [
+    {"id": 1, "name": "AIIMS Delhi"},
+    {"id": 2, "name": "KGMU Lucknow"}
+  ],
+  "wait_time": 15.5,
+  "current_time": "2026-03-31T14:30:00Z"
+}
+
+
+
+
+
+🔐 Security & Privacy
+Security Considerations
+
+
+  
+    
+      Threat
+      Mitigation
+    
+  
+  
+    
+      Unauthorized Access
+      No authentication required (hackathon scope)
+    
+    
+      Data Leakage
+      SQLite database is local; no sensitive data stored
+    
+    
+      SMS Spam
+      Twilio API key protected in .env
+    
+    
+      Geospatial Data
+      Latitude/longitude are optional and not stored permanently
+    
+    
+      Cross-Site Scripting (XSS)
+      Use HTMX and escape user-generated content
+    
+  
+
+
+
+Data Privacy
+
+
+  
+    
+      Data Type
+      Storage
+      Retention
+      Purpose
+    
+  
+  
+    
+      Patient Name
+      SQLite (Tokens table)
+      Until consultation
+      Queue management
+    
+    
+      Phone Number
+      SQLite (Tokens table)
+      Until consultation
+      SMS notifications
+    
+    
+      Geospatial Data
+      SQLite (Tokens table)
+      Until consultation
+      Multi-hospital referral
+    
+    
+      Analytics
+      SQLite (Analytics table)
+      Indefinite
+      Performance tracking
+    
+  
+
+
+
+🚀 Deployment Plan
+Phase 1: Local Development
+
+Set up SQLite database.
+Implement FastAPI backend.
+Build HTMX frontend.
+Test locally (uvicorn app.main:app --reload).
+Phase 2: Testing
+
+
+  
+    
+      Test Case
+      Expected Result
+    
+  
+  
+    
+      Issue a token
+      Token appears in Doctor and Patient panels
+    
+    
+      Call next patient
+      Current patient changes, wait time updates
+    
+    
+      Refer a patient
+      Patient is marked as referred, SMS sent
+    
+    
+      Multi-language toggle
+      UI switches between Hindi and English
+    
+    
+      PWA install
+      App installs on mobile, works offline
+    
+  
+
+
+Phase 3: Deployment
+
+
+  
+    
+      Platform
+      Steps
+      URL
+    
+  
+  
+    
+      Render
+      - Create Web Service
+
+
+- Connect GitHub repo
+
+
+- Set build command: pip install -r requirements.txt
+
+
+- Set start command: uvicorn app.main:app --host 0.0.0.0 --port 10000
+      https://opd-queue.onrender.com
+    
+    
+      Railway
+      - Create new project
+
+
+- Connect GitHub repo
+
+
+- Set build command: pip install -r requirements.txt
+
+
+- Set start command: uvicorn app.main:app --host 0.0.0.0 --port 10000
+      https://opd-queue.up.railway.app
+    
+  
+
+
+Phase 4: Monitoring
+
+Logs: Use Render/Railway logs for debugging.
+SSE Testing: Verify real-time updates in Chrome DevTools Network > SSE.
+PWA Testing: Use Lighthouse audit in Chrome DevTools.
+
+📈 Success Metrics
+
+
+  
+    
+      Metric
+      Target
+      Measurement Method
+    
+  
+  
+    
+      Token Issuance Rate
+      50 tokens/hour
+      FastAPI endpoint logs
+    
+    
+      Wait Time Reduction
+      50% reduction
+      Compare before/after deployment
+    
+    
+      PWA Install Rate
+      30% of mobile users
+      Google Analytics (if integrated)
+    
+    
+      Referral Success Rate
+      90% of referrals completed
+      Database records
+    
+    
+      Multilingual Usage
+      20% of users switch to Hindi
+      Language preference logs
+    
+  
+
+
+
+🧪 Risks & Mitigation
+
+
+  
+    
+      Risk
+      Likelihood
+      Impact
+      Mitigation
+    
+  
+  
+    
+      Database Corruption
+      Low
+      High
+      Use SQLite (self-contained, easy to backup)
+    
+    
+      SSE Connection Drops
+      Medium
+      Medium
+      Implement reconnection logic in frontend
+    
+    
+      Geospatial Calculation Inaccurate
+      Medium
+      Medium
+      Use geopy for distance calculations
+    
+    
+      Twilio API Rate Limits
+      Low
+      Medium
+      Cache SMS notifications, batch send
+    
+    
+      Google Translate API Failures
+      Low
+      Low
+      Fallback to English if translation fails
+    
+    
+      Browser Compatibility Issues
+      Medium
+      Low
+      Use HTMX (works in all modern browsers)
+    
+  
+
+
+
+📌 Assumptions & Dependencies
+Assumptions
+
+Internet Connection: All users have a stable internet connection (or can use PWA offline).
+Twilio Account: Team has a Twilio account for SMS notifications.
+Google Translate API: Team has access to Google Translate API (free tier sufficient).
+Scikit-Learn: Team is familiar with Python ML libraries (optional feature).
+Dependencies
+
+
+  
+    
+      Dependency
+      Purpose
+      License
+    
+  
+  
+    
+      FastAPI
+      Backend framework
+      MIT
+    
+    
+      HTMX
+      Frontend interactivity
+      MIT
+    
+    
+      Tailwind CSS
+      Styling
+      MIT
+    
+    
+      SQLite
+      Database
+      Public Domain
+    
+    
+      Twilio
+      SMS notifications
+      Commercial
+    
+    
+      Google Translate API
+      Multilingual support
+      Commercial (free tier)
+    
+    
+      Scikit-Learn
+      AI wait time prediction
+      BSD
+    
+    
+      Render/Railway
+      Deployment
+      Commercial (free tier)
+    
+  
+
+
+
+📅 Timeline
+
+
+  
+    
+      Phase
+      Duration
+      Deliverables
+    
+  
+  
+    
+      Setup & Planning
+      0.5 days
+      PRD, tech stack, folder structure
+    
+    
+      Backend Development
+      1 day
+      FastAPI endpoints, SQLite models, referral logic
+    
+    
+      Frontend Development
+      0.5 days
+      HTMX pages, Tailwind styling, PWA setup
+    
+    
+      Real-Time Updates
+      0.25 days
+      SSE implementation, wait time logic
+    
+    
+      Testing
+      0.25 days
+      Manual tests, bug fixes
+    
+    
+      Deployment
+      0.25 days
+      Render/Railway setup, documentation
+    
+    
+      Final Touches
+      0.25 days
+      README, demo video, submission
+    
+  
+
+
+
+📝 Out of Scope
+
+User Authentication: No user accounts or login system (simplifies hackathon scope).
+Advanced AI: More complex ML models (e.g., deep learning) are out of scope.
+Production-Grade Security: No HTTPS, OAuth, or rate limiting (hackathon scope).
+Multi-Platform Mobile App: PWA is sufficient for mobile access.
+Advanced Analytics: Basic stats are sufficient; no predictive modeling.
+
+🎯 Next Steps
+
+Approve PRD with stakeholders.
+Set up development environment (Python 3.10+, FastAPI, SQLite).
+Implement core features (token issuance, queue management).
+Add multi-hospital referral logic.
+Implement real-time updates (SSE).
+Build UI components (HTMX + Tailwind).
+Test and debug.
+Deploy to Render/Railway.
+Record demo video for submission.
+
+📞 Contact & Support
+
+
+  
+    
+      Role
+      Contact
+      Notes
+    
+  
+  
+    
+      Product Owner
+      Hackex
+      Primary contact for PRD questions
+    
+    
+      Technical Lead
+      Hackex
+      Primary contact for implementation questions
+    
+    
+      QA Tester
+      N/A
+      Manual testing required
+    
+  
+
+
+
+🔥 Appendix
+A. Sample Data
+sql
+Copy
+
+INSERT INTO hospitals (name, address, city, latitude, longitude) VALUES
+('AIIMS Delhi', 'Ansari Nagar, Aurobindo Marg, New Delhi', 'Delhi', 28.5627, 77.2088),
+('KGMU Lucknow', 'Qaiserbagh, Lucknow', 'Lucknow', 26.8467, 80.9462),
+('JIPMER Puducherry', 'Dhanvantri Nagar, Puducherry', 'Puducherry', 11.9416, 79.8083);
+
+INSERT INTO doctors (name, hospital_id, status) VALUES
+('Dr. Priya Mehta', 1, 'available'),
+('Dr. Rajesh Kumar', 1, 'available'),
+('Dr. Ananya Patel', 2, 'available');
+
+
+
+B. Geospatial Distance Calculation
+python
+Copy
+
+from geopy.distance import geodesic
+
+# Example: Distance between AIIMS Delhi and KGMU Lucknow
+distance = geodesic(
+    (28.5627, 77.2088),  # AIIMS Delhi
+    (26.8467, 80.9462)    # KGMU Lucknow
+).km  # Result: ~450 km
+
+
+
+C. Priority Queue Logic
+python
+Copy
+
+# Order tokens by priority (descending) and timestamp (ascending)
+tokens = db.query(models.Token).order_by(
+    models.Token.priority.desc(),
+    models.Token.timestamp.asc()
+).all()
+
+
+
+
+✅ Sign-Off
+
+
+  
+    
+      Role
+      Name
+      Signature
+      Date
+    
+  
+  
+    
+      Product Owner
+      Hackex
+      ✍️
+      31-Mar-2026
+    
+    
+      Technical Lead
+      Hackex
+      ✍️
+      31-Mar-2026
+    
+  
+
+
+
+
+
+
+Hackex
+
+12:49pm
+
+
+
+
+
+
+
+
+
+now give me file structure for backent with Python + Fast API
+
+
+
+
+
+12:53pm
+
+
+
+
+
+
+
+
+
+
+
+Thought for 2s
+
+
+
+
+
+
+
+
+Here’s the clean, production-ready backend file structure for your Python + FastAPI multi-hospital OPD queue system:
+
+📁 Backend File Structure
+text
+Copy
+
+opd-queue-backend/
+├── app/
+│   ├── __init__.py
+│   ├── main.py
+│   ├── models.py
+│   ├── schemas.py
+│   ├── crud.py
+│   ├── database.py
+│   ├── referral.py
+│   ├── notifier.py
+│   ├── translator.py
+│   ├── predictor.py
+│   └── /static
+│       └── (optional: CSS/JS for backend-only assets)
+├── .env
+├── .env.example
+├── requirements.txt
+└── README.md
+
+
+
+
+📂 File Descriptions
+
+
+  
+    
+      File
+      Purpose
+    
+  
+  
+    
+      app/__init__.py
+      Ensures app is a Python package (required for imports).
+    
+    
+      app/main.py
+      FastAPI application entry point (API routes, startup logic).
+    
+    
+      app/models.py
+      SQLAlchemy models (Hospital, Doctor, Token, Analytics).
+    
+    
+      app/schemas.py
+      Pydantic models (data validation, serialization).
+    
+    
+      app/crud.py
+      Database operations (CRUD for tokens, doctors, etc.).
+    
+    
+      app/database.py
+      Database setup (SQLite/PostgreSQL connection, session management).
+    
+    
+      app/referral.py
+      Multi-hospital referral logic (geospatial calculations, assignment).
+    
+    
+      app/notifier.py
+      SMS/email notifications (Twilio integration).
+    
+    
+      app/translator.py
+      Multilingual support (Google Translate API).
+    
+    
+      app/predictor.py
+      AI wait time prediction (Scikit-Learn model).
+    
+    
+      app/static/
+      Backend-only assets (e.g., CSS for API docs, if needed).
+    
+    
+      .env / .env.example
+      Environment variables (database URL, Twilio keys, etc.).
+    
+    
+      requirements.txt
+      Python dependencies (FastAPI, SQLAlchemy, etc.).
+    
+    
+      README.md
+      Backend setup instructions (for developers).
+    
+  
+
+
+
+📜 Key Files Explained
+1. app/main.py
+Entry point for the FastAPI app.
+
+Defines all API routes (/tokens/, /hospitals/, /stream, etc.).
+Handles startup tasks (e.g., seeding sample data).
+Uses dependency injection for database sessions.
+2. app/models.py
+SQLAlchemy ORM models.
+
+Defines Hospital, Doctor, Token, and Analytics tables.
+Includes relationships (e.g., Hospital ↔ Doctor ↔ Token).
+3. app/schemas.py
+Pydantic models for request/response validation.
+
+Ensures data integrity (e.g., TokenCreate, Token).
+Used in FastAPI endpoints for input/output serialization.
+4. app/crud.py
+Business logic for database operations.
+
+Functions like create_token(), call_next_patient(), get_wait_time().
+Separates database logic from API routes.
+5. app/database.py
+Database connection and session management.
+
+Configures SQLite/PostgreSQL.
+Provides get_db() for FastAPI dependency injection.
+6. app/referral.py
+Multi-hospital referral logic.
+
+Implements find_closest_hospital_with_available_doctor().
+Handles patient assignment with geospatial calculations.
+7. app/notifier.py
+SMS/email notifications.
+
+Uses Twilio for SMS alerts (e.g., patient referrals).
+Can be extended for email (e.g., SMTP).
+8. app/translator.py
+Multilingual support.
+
+Integrates Google Translate API for Hindi/English toggles.
+9. app/predictor.py
+AI-powered wait time prediction.
+
+Uses Scikit-Learn to predict wait times based on historical data.
+
+📄 Example: requirements.txt
+plaintext
+Copy
+
+fastapi==0.109.1
+uvicorn==0.27.0
+sqlalchemy==2.0.25
+pydantic==2.6.1
+python-dotenv==1.0.0
+alembic==1.13.1
+twilio==9.0.0
+googletrans==4.0.0-rc1
+scikit-learn==1.4.0
+pandas==2.2.1
+geopy==2.4.1
+
+
+
+
+🚀 How to Use This Structure
+
+
+Create the folder structure:
+bash
+Copy
+
+mkdir -p opd-queue-backend/app/static
+cd opd-queue-backend
+
+
+
+
+
+Copy files from the earlier PRD/code snippets into the respective folders.
+
+
+Set up the environment:
+bash
+Copy
+
+python -m venv venv
+source venv/bin/activate  # Linux/Mac
+# venv\Scripts\activate   # Windows
+pip install -r requirements.txt
+
+
+
+
+
+Run the app:
+bash
+Copy
+
+uvicorn app.main:app --reload
+
+
+
+
+
+🔥 Pro Tips
+
+For production, replace SQLite with PostgreSQL (use postgresql://user:password@localhost/dbname in .env).
+For deployment, add a Dockerfile in the root (example below).
+For testing, add tests/ folder with pytest cases.
+
+🐳 Example: Dockerfile
+dockerfile
+Copy
+
+FROM python:3.11-slim
+
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+
+
+
+📚 Next Steps
+
+Implement the models in app/models.py.
+Define API routes in app/main.py.
+Seed sample data (optional).
+Test locally before deployment.
+
+
+
+
+
+
+
+
